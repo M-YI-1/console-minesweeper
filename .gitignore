@@ -6,3 +6,8 @@ bin/
 out/
 target/
 *.class
+
+# 与本项目无关的本地临时脚本
+__pycache__/
+*.pyc
+/*.py
