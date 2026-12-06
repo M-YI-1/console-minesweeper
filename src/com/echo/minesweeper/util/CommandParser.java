@@ -1,11 +1,16 @@
 package com.echo.minesweeper.util;
-import java.util.Locale ;
 
+import java.util.Locale;
+
+/**
+ * 把玩家输入的一行文本解析成命令对象。
+ * 所有非法输入都在这里被拦截，并返回带有友好提示的非法命令，不抛异常到上层。
+ */
 public class CommandParser {
 
     public Command parse(String line, int rows, int cols) {
         if (line == null || line.trim().isEmpty()) {
-            return Command.invalid("输入不能为空，请重新输入！"); // 处理空行
+            return Command.invalid("输入不能为空，请重新输入！");
         }
 
         String[] parts = line.trim().split("\\s+");
@@ -21,12 +26,11 @@ public class CommandParser {
 
         if (!(action.equals("open") || action.equals("o")
                 || action.equals("flag") || action.equals("f"))) {
-            return Command.invalid("未知操作，只支持 open、flag 和 quit"); // 检查操作名
-            //
+            return Command.invalid("未知操作，只支持 open、flag 和 quit");
         }
 
-        int displayRow;                                // 保存玩家输入的行号
-        int displayCol;                                // 保存玩家输入的列号
+        int displayRow;
+        int displayCol;
 
         try {
             displayRow = Integer.parseInt(parts[1]);
@@ -39,17 +43,16 @@ public class CommandParser {
                 || displayCol < 1 || displayCol > cols) {
             return Command.invalid(
                     "坐标范围必须是1到" + rows + "行，1到" + cols + "列"
-            );                                          // 在转数组索引前检查范围
+            );
         }
 
-        int row = displayRow - 1 ;
-        int col = displayCol - 1 ;
+        int row = displayRow - 1;
+        int col = displayCol - 1;
 
         if (action.equals("open") || action.equals("o")) {
             return Command.open(row, col);
         }
 
         return Command.flag(row, col);
-
     }
 }

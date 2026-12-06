@@ -1,36 +1,44 @@
 package com.echo.minesweeper.service;
-import com.echo.minesweeper.model.Cell;
-import com.echo.minesweeper.model.CellState; // 修改格子状态
-import java.util.LinkedList;                 // 使用BFS队列
+
+import java.util.LinkedList;
+import java.util.Objects;
+import java.util.Random;
+
 import com.echo.minesweeper.model.Board;
-import java.util.*;
+import com.echo.minesweeper.model.Cell;
+import com.echo.minesweeper.model.CellState;
+
+/**
+ * 游戏规则：何时布雷、翻开与插旗是否合法、空白区域如何级联展开、胜负如何判定。
+ * 这里不读写控制台，只把每次操作的结果返回给调用方。
+ */
 public class MinesweeperGame {
+
     private final Board board;
     private final Random random;
     private final int safeCellCount;
     private int revealedSafeCells;
     private GameStatus status;
 
-    public MinesweeperGame() {
-        this(new Board(), new Random());
-    }
-
-
-
     public MinesweeperGame(Board board, Random random) {
         this.board = Objects.requireNonNull(board, "棋盘不能为空");
         this.random = Objects.requireNonNull(random, "随机对象不能为空");
 
-        this.safeCellCount = board.getRows() * board.getCols()
-                - board.getMineCount();             // 非雷格总数
-        this.revealedSafeCells = 0;                 // 开局尚未翻开安全格
-        this.status = GameStatus.READY;             // 游戏处于准备状态
+        this.safeCellCount = board.getRows() * board.getCols() - board.getMineCount();
+        this.revealedSafeCells = 0;
+        this.status = GameStatus.READY;
     }
 
-    public Board getBoard() {
-        return board;
+    public GameStatus getStatus() {
+        return status;
     }
 
+    /** 胜利或失败都表示这一局已经结束。 */
+    public boolean isGameOver() {
+        return status == GameStatus.WON || status == GameStatus.LOST;
+    }
+
+    /** 翻开一格：先校验合法性，再按需布雷、展开，最后判断胜负。 */
     public ActionResult openCell(int row, int col) {
         if (isGameOver()) {
             return ActionResult.GAME_OVER;
@@ -42,126 +50,81 @@ public class MinesweeperGame {
 
         Cell cell = board.getCell(row, col);
 
-        if(cell.isFlagged()) {
+        if (cell.isFlagged()) {
             return ActionResult.FLAGGED;
         }
 
-
-
-        if (cell.isRevealed()) {             // 已翻开或已插旗都不能翻开
+        if (cell.isRevealed()) {
             return ActionResult.ALREADY_REVEALED;
         }
 
-        ensureMinesPlaced(row, col);         // 确认允许翻开后才首次布雷
-        status = GameStatus.RUNNING;         // 游戏正式开始
+        if (!board.isMinesPlaced()) {
+            board.placeMines(row, col, random);
+        }
+        status = GameStatus.RUNNING;
 
-        if (cell.isMine()) {                 // 玩家翻到了地雷
-            status = GameStatus.LOST;        // 立即进入失败状态
-            board.revealAllMines();          // 公开所有地雷位置
+        if (cell.isMine()) {
+            status = GameStatus.LOST;
+            board.revealAllMines();
             return ActionResult.SUCCESS;
         }
 
-        revealFrom(cell);                    // 展开当前格和可能的空白区
-        checkWin();                          // 检查安全格是否全部翻开
+        revealFrom(cell);
+        checkWin();
         return ActionResult.SUCCESS;
     }
 
+    /** 插旗与取消插旗，只对尚未翻开的格子有效。 */
+    public ActionResult flagCell(int row, int col) {
+        if (isGameOver()) {
+            return ActionResult.GAME_OVER;
+        }
 
-    private void ensureMinesPlaced(int firstRow, int firstCol) {
-        if (!board.isInside(firstRow, firstCol))
-            throw new IllegalArgumentException("坐标越界");
-        if (!board.isMinesPlaced())
-            board.placeMines(firstRow, firstCol, random);
+        if (!board.isInside(row, col)) {
+            return ActionResult.OUT_OF_BOUNDS;
+        }
+
+        Cell cell = board.getCell(row, col);
+
+        if (cell.isRevealed()) {
+            return ActionResult.ALREADY_REVEALED;
+        }
+
+        cell.setState(cell.isFlagged() ? CellState.COVERED : CellState.FLAGGED);
+        return ActionResult.SUCCESS;
     }
 
-    public GameStatus getStatus() {       // 让控制器读取当前状态
-        return status;
-    }
-
-    public boolean isGameOver() {         // 胜利或失败都表示游戏结束
-        return status == GameStatus.WON
-                || status == GameStatus.LOST;
-    }
-
+    /** 从起点开始广度优先展开：数字格是边界，空白格继续把邻居加入队列。 */
     private void revealFrom(Cell startCell) {
         LinkedList<Cell> queue = new LinkedList<>();
         queue.addLast(startCell);
 
-        while (!queue.isEmpty()) {                   // 队列为空时停止
-            Cell current = queue.removeFirst();      // 从队头取出一个格子
+        while (!queue.isEmpty()) {
+            Cell current = queue.removeFirst();
 
-            if (!current.isCovered()) {              // 已处理、已插旗则跳过
+            if (!current.isCovered()) {
                 continue;
             }
 
-            current.setState(CellState.REVEALED);    // 将当前格设为已翻开
-            revealedSafeCells++;                     // 安全格计数加1
+            current.setState(CellState.REVEALED);
+            revealedSafeCells++;
 
             if (current.getAdjacentMines() != 0) {
-                continue;                            // 数字格是展开边界，不再扩邻
+                continue;
             }
 
-            addNeighborsToQueue(current, queue);     // 空白格继续展开周围8格
-        }
-
-
-    }
-
-    private void addNeighborsToQueue(Cell current, LinkedList<Cell> queue) {
-        int row = current.getRow();
-        int col = current.getCol();
-
-        for (int rowOffset = -1; rowOffset <= 1; rowOffset++) {
-            for (int colOffset = -1; colOffset <= 1; colOffset++) {
-                if (rowOffset == 0 && colOffset == 0) {
-                    continue;
-                }
-
-                int neighborRow = row + rowOffset;   // 计算邻居行号
-                int neighborCol = col + colOffset;   // 计算邻居列号
-
-                if (!board.isInside(neighborRow, neighborCol)) {
-                    continue;
-                }
-
-                Cell neighbor = board.getCell(neighborRow, neighborCol);
-
-                if (neighbor.isCovered()) {          // 只处理尚未翻开的邻居
-                    queue.addLast(neighbor);         // 将邻居加入队尾
+            for (Cell neighbor : board.neighborsOf(current.getRow(), current.getCol())) {
+                if (neighbor.isCovered()) {
+                    queue.addLast(neighbor);
                 }
             }
         }
     }
 
-    public ActionResult flagCell (int row , int col) {
-        if(isGameOver()){
-            return ActionResult.GAME_OVER ;
-        }
-
-        if(!board.isInside ( row , col )) {
-            return ActionResult.OUT_OF_BOUNDS ;
-        }
-
-        Cell cell = board.getCell (row , col) ;
-
-        if(cell.isRevealed()) {
-            return ActionResult.ALREADY_REVEALED ;
-        }
-
-        if(cell.isFlagged ()) {
-            cell.setState(CellState.COVERED);
-        }else {
-            cell.setState(CellState.FLAGGED);
-        }
-
-        return ActionResult.SUCCESS;
-    }
-
+    /** 所有非地雷格都翻开即判胜。 */
     private void checkWin() {
-        if (revealedSafeCells == safeCellCount) {    // 所有安全格都翻开了
-            status = GameStatus.WON;                 // 判定游戏胜利
+        if (revealedSafeCells == safeCellCount) {
+            status = GameStatus.WON;
         }
     }
-
 }
-

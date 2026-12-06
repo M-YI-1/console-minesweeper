@@ -1,112 +1,95 @@
 package com.echo.minesweeper.controller;
 
+import java.util.Random;
 import java.util.Scanner;
 
-import com.echo.minesweeper.service.MinesweeperGame;
-import com.echo.minesweeper.util.Command;
-import com.echo.minesweeper.view.ConsoleView;
-import com.echo.minesweeper.util.CommandParser;
-import com.echo.minesweeper.service.ActionResult;
 import com.echo.minesweeper.model.Board;
 import com.echo.minesweeper.model.Difficulty;
+import com.echo.minesweeper.service.ActionResult;
 import com.echo.minesweeper.service.GameStatus;
+import com.echo.minesweeper.service.MinesweeperGame;
+import com.echo.minesweeper.util.Command;
+import com.echo.minesweeper.util.CommandParser;
 import com.echo.minesweeper.util.GameTimer;
+import com.echo.minesweeper.view.ConsoleView;
 
-import java.util.Random;
-
-
+/**
+ * 控制台交互的调度者：读输入、调游戏、把结果交给视图显示，并在合适时机启动或停止计时。
+ */
 public class GameController {
 
-    private final Scanner scanner ;
-    private final ConsoleView view ;
-    private final CommandParser parser ;
-    private final GameTimer timer; // 记录从首次翻开到游戏结束的秒数
+    private final Scanner scanner;
+    private final ConsoleView view;
+    private final CommandParser parser;
+    private final GameTimer timer;
 
     public GameController() {
-        this.scanner = new Scanner(System.in);       // 使用标准控制台输入
-        this.parser = new CommandParser();           // 创建命令解析器
+        this.scanner = new Scanner(System.in);
+        this.parser = new CommandParser();
         this.view = new ConsoleView();
         this.timer = new GameTimer();
     }
 
+    /** 主循环：选难度、开局，然后反复“显示棋盘 → 读命令 → 执行”直到游戏结束。 */
     public void run() {
-        view.showWelcome();                         // 显示基本操作说明
+        view.showWelcome();
 
-        Difficulty difficulty = chooseDifficulty(); // 读取玩家选择的难度
-
+        Difficulty difficulty = chooseDifficulty();
         if (difficulty == null) {
-            return;                                 // 玩家取消或输入结束
+            return;
         }
 
         Board board = new Board(
-                difficulty.getRows(),               // 使用难度对应行数
-                difficulty.getCols(),               // 使用难度对应列数
-                difficulty.getMineCount()           // 使用难度对应雷数
+                difficulty.getRows(),
+                difficulty.getCols(),
+                difficulty.getMineCount()
         );
-
-        MinesweeperGame game = new MinesweeperGame(
-                board,
-                new Random()                        // 当前游戏使用的随机对象
-        );
+        MinesweeperGame game = new MinesweeperGame(board, new Random());
 
         while (!game.isGameOver()) {
-            view.showGameInfo(
-                    difficulty,
-                    timer.elapsedSeconds()
-            );                                      // 显示难度和实时秒数
-
-            view.showBoard(board);                  // 显示当前棋盘
-            view.showPrompt();                      // 提示输入命令
+            view.showGameInfo(difficulty, timer.elapsedSeconds());
+            view.showBoard(board);
+            view.showPrompt();
 
             if (!scanner.hasNextLine()) {
                 System.out.println();
-                return;                             // 输入结束则安全退出
+                return;
             }
 
-            String line = scanner.nextLine();       // 完整读取一行命令
-
             Command command = parser.parse(
-                    line,
+                    scanner.nextLine(),
                     board.getRows(),
                     board.getCols()
-            );                                      // 使用当前棋盘范围解析
+            );
 
             switch (command.getType()) {
                 case OPEN:
-                    handleOpen(game, command);       // 翻开并管理计时
+                    handleOpen(game, command);
                     break;
 
                 case FLAG:
-                    handleFlag(game, command);       // 插旗
+                    handleFlag(game, command);
                     break;
 
                 case QUIT:
-                    timer.stop();                    // 退出时停止计时
+                    timer.stop();
                     System.out.println("游戏已退出。");
                     return;
 
                 case INVALID:
-                    String message = command.getMessage();
                     view.showError(
-                            message == null ? "输入格式错误" : message
+                            command.getMessage() == null ? "输入格式错误" : command.getMessage()
                     );
-                    break;
-
-                default:
-                    view.showError("未知命令！");
                     break;
             }
         }
 
-        view.showBoard(board);                       // 显示最终棋盘
-
+        view.showBoard(board);
         view.showGameResult(
-                game.getStatus(),                   // 第一个参数：游戏状态
-                difficulty,                         // 第二个参数：玩家选择的难度
-                timer.elapsedSeconds()              // 第三个参数：最终秒数
+                game.getStatus(),
+                difficulty,
+                timer.elapsedSeconds()
         );
-
-
     }
 
     private Difficulty chooseDifficulty() {
@@ -117,69 +100,61 @@ public class GameController {
 
             if (!scanner.hasNextLine()) {
                 System.out.println();
-                return null;                         // 输入结束则退出
+                return null;
             }
+
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
-                    return Difficulty.BEGINNER;       // 9×9，10颗雷
+                    return Difficulty.BEGINNER;
 
                 case "2":
-                    return Difficulty.INTERMEDIATE;   // 16×16，40颗雷
+                    return Difficulty.INTERMEDIATE;
 
                 case "3":
-                    return Difficulty.EXPERT;         // 16×30，99颗雷
+                    return Difficulty.EXPERT;
 
                 case "q":
                 case "quit":
                     System.out.println("已取消游戏。");
-                    return null;                     // 玩家取消选择
+                    return null;
 
                 default:
                     view.showError("难度只能输入1、2、3或quit");
                     break;
             }
-
         }
     }
 
-    private void handleOpen (MinesweeperGame game, Command command) {
+    private void handleOpen(MinesweeperGame game, Command command) {
         GameStatus previousStatus = game.getStatus();
 
-        ActionResult result = game.openCell(
-                command.getRow(),
-                command.getCol()
-        );
+        ActionResult result = game.openCell(command.getRow(), command.getCol());
 
-        if (result == ActionResult.SUCCESS
-                && previousStatus == GameStatus.READY) {
-            timer.start();                           // 首次有效翻开时开始计时
+        if (result == ActionResult.SUCCESS && previousStatus == GameStatus.READY) {
+            timer.start();
         }
 
         if (game.isGameOver()) {
-            timer.stop();                            // 踩雷或胜利时停止计时
+            timer.stop();
         }
 
-        showOpenFailure(result);
+        showFailure(result);
     }
 
     private void handleFlag(MinesweeperGame game, Command command) {
-        ActionResult result = game.flagCell(
-                command.getRow(),
-                command.getCol()
-        );                                           // 执行插旗操作
-
-        showFlagFailure(result);                     // 显示失败原因
+        showFailure(game.flagCell(command.getRow(), command.getCol()));
     }
 
-    private void showOpenFailure(ActionResult result) {
+    /** 把操作结果翻译成面向玩家的一句话提示，成功时不打扰玩家。 */
+    private void showFailure(ActionResult result) {
         switch (result) {
             case SUCCESS:
-                break;                        // 成功时无需提示
+                break;
 
             case GAME_OVER:
-                view.showError("游戏已经结束，不能再翻开格子");
+                view.showError("游戏已经结束");
                 break;
 
             case OUT_OF_BOUNDS:
@@ -187,7 +162,7 @@ public class GameController {
                 break;
 
             case ALREADY_REVEALED:
-                view.showError("该格子已经翻开，不能重复操作");
+                view.showError("该格子已经翻开，不能再操作");
                 break;
 
             case FLAGGED:
@@ -195,29 +170,4 @@ public class GameController {
                 break;
         }
     }
-
-    private void showFlagFailure(ActionResult result) {
-        switch (result) {
-            case SUCCESS:
-                break;                        // 插旗成功无需提示
-
-            case GAME_OVER:
-                view.showError("游戏已经结束，不能再插旗");
-                break;
-
-            case OUT_OF_BOUNDS:
-                view.showError("坐标越界，请输入当前棋盘范围内的坐标");
-                break;
-
-            case ALREADY_REVEALED:
-                view.showError("已经翻开的格子不能插旗");
-                break;
-
-            case FLAGGED:
-                break;                        // 当前插旗操作不会返回该结果
-        }
-    }
-
-
-
 }

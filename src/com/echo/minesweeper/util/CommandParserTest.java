@@ -1,8 +1,10 @@
 package com.echo.minesweeper.util;
 
-
-
+/**
+ * 命令解析的手工测试：直接运行 main，全部断言通过后打印提示。
+ */
 public class CommandParserTest {
+
     private static final CommandParser PARSER = new CommandParser();
 
     public static void main(String[] args) {

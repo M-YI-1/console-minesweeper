@@ -1,10 +1,12 @@
 package com.echo.minesweeper.service;
 
+/**
+ * 一次操作的结果：成功、游戏已结束、坐标越界、格子已翻开、格子已插旗。
+ */
 public enum ActionResult {
-
-    SUCCESS,            // 操作成功
-    GAME_OVER,          // 游戏已经胜利或失败
-    OUT_OF_BOUNDS,      // 坐标越界
-    ALREADY_REVEALED,   // 格子已经翻开
-    FLAGGED             // 格子已经插旗，不能直接翻开
+    SUCCESS,
+    GAME_OVER,
+    OUT_OF_BOUNDS,
+    ALREADY_REVEALED,
+    FLAGGED
 }

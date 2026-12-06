@@ -1,15 +1,18 @@
 package com.echo.minesweeper.util;
 
+/**
+ * 终端 ANSI 颜色：给 1~8 的数字上色，每个枚举值都自带复位后缀。
+ */
 public enum AnsiColor {
-    RESET("\u001B[0m"),               // 恢复终端默认颜色
-    BLUE("\u001B[34m"),               // 数字1使用蓝色
-    GREEN("\u001B[32m"),              // 数字2使用绿色
-    RED("\u001B[31m"),                // 数字3使用红色
-    PURPLE("\u001B[35m"),             // 数字4使用紫色
-    YELLOW("\u001B[33m"),             // 数字5使用黄色
-    CYAN("\u001B[36m"),               // 数字6使用青色
-    WHITE("\u001B[37m"),              // 数字7使用白色
-    GRAY("\u001B[90m");               // 数字8使用灰色
+    RESET("\u001B[0m"),
+    BLUE("\u001B[34m"),
+    GREEN("\u001B[32m"),
+    RED("\u001B[31m"),
+    PURPLE("\u001B[35m"),
+    YELLOW("\u001B[33m"),
+    CYAN("\u001B[36m"),
+    WHITE("\u001B[37m"),
+    GRAY("\u001B[90m");
 
     private final String code;
 
@@ -17,30 +20,32 @@ public enum AnsiColor {
         this.code = code;
     }
 
-    public String colorize (String text) {
+    /** 把文本包上当前颜色，结束后立即复位。 */
+    public String colorize(String text) {
         return code + text + RESET.code;
     }
 
+    /** 数字 1~8 对应的经典扫雷配色，其余情况不着色。 */
     public static AnsiColor forNumber(int number) {
         switch (number) {
             case 1:
-                return BLUE;              // 1显示蓝色
+                return BLUE;
             case 2:
-                return GREEN;             // 2显示绿色
+                return GREEN;
             case 3:
-                return RED;               // 3显示红色
+                return RED;
             case 4:
-                return PURPLE;            // 4显示紫色
+                return PURPLE;
             case 5:
-                return YELLOW;            // 5显示黄色
+                return YELLOW;
             case 6:
-                return CYAN;              // 6显示青色
+                return CYAN;
             case 7:
-                return WHITE;             // 7显示白色
+                return WHITE;
             case 8:
-                return GRAY;              // 8显示灰色
+                return GRAY;
             default:
-                return RESET;             // 其他情况不使用颜色
+                return RESET;
         }
     }
 }
