@@ -38,16 +38,8 @@ public class MinesweeperGame {
         return status == GameStatus.WON || status == GameStatus.LOST;
     }
 
-    /** 翻开一格：先校验合法性，再按需布雷、展开，最后判断胜负。 */
+    /** 翻开一格：检查格子状态，按需布雷、展开，最后判断胜负。 */
     public ActionResult openCell(int row, int col) {
-        if (isGameOver()) {
-            return ActionResult.GAME_OVER;
-        }
-
-        if (!board.isInside(row, col)) {
-            return ActionResult.OUT_OF_BOUNDS;
-        }
-
         Cell cell = board.getCell(row, col);
 
         if (cell.isFlagged()) {
@@ -76,14 +68,6 @@ public class MinesweeperGame {
 
     /** 插旗与取消插旗，只对尚未翻开的格子有效。 */
     public ActionResult flagCell(int row, int col) {
-        if (isGameOver()) {
-            return ActionResult.GAME_OVER;
-        }
-
-        if (!board.isInside(row, col)) {
-            return ActionResult.OUT_OF_BOUNDS;
-        }
-
         Cell cell = board.getCell(row, col);
 
         if (cell.isRevealed()) {

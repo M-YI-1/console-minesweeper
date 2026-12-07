@@ -153,14 +153,6 @@ public class GameController {
             case SUCCESS:
                 break;
 
-            case GAME_OVER:
-                view.showError("游戏已经结束");
-                break;
-
-            case OUT_OF_BOUNDS:
-                view.showError("坐标越界，请输入当前棋盘范围内的坐标");
-                break;
-
             case ALREADY_REVEALED:
                 view.showError("该格子已经翻开，不能再操作");
                 break;
