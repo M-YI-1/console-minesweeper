@@ -40,9 +40,9 @@ public class CommandParserTest {
     private static void expectOpen(String input, int row, int col) {
         Command command = PARSER.parse(input, 9, 9);
 
-        if (command.getType() != Command.Type.OPEN
-                || command.getRow() != row
-                || command.getCol() != col) {
+        if (command.type() != Command.Type.OPEN
+                || command.row() != row
+                || command.col() != col) {
             throw new AssertionError("翻开命令解析错误：" + input);
         }
     }
@@ -50,9 +50,9 @@ public class CommandParserTest {
     private static void expectFlag(String input, int row, int col) {
         Command command = PARSER.parse(input, 9, 9);
 
-        if (command.getType() != Command.Type.FLAG
-                || command.getRow() != row
-                || command.getCol() != col) {
+        if (command.type() != Command.Type.FLAG
+                || command.row() != row
+                || command.col() != col) {
             throw new AssertionError("插旗命令解析错误：" + input);
         }
     }
@@ -60,7 +60,7 @@ public class CommandParserTest {
     private static void expectQuit(String input) {
         Command command = PARSER.parse(input, 9, 9);
 
-        if (command.getType() != Command.Type.QUIT) {
+        if (command.type() != Command.Type.QUIT) {
             throw new AssertionError("退出命令解析错误：" + input);
         }
     }
@@ -68,7 +68,7 @@ public class CommandParserTest {
     private static void expectInvalid(String input) {
         Command command = PARSER.parse(input, 9, 9);
 
-        if (command.getType() != Command.Type.INVALID) {
+        if (command.type() != Command.Type.INVALID) {
             throw new AssertionError("非法输入没有被拦截：" + input);
         }
     }

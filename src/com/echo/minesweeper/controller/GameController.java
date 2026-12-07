@@ -61,7 +61,7 @@ public class GameController {
                     board.getCols()
             );
 
-            switch (command.getType()) {
+            switch (command.type()) {
                 case OPEN:
                     handleOpen(game, command);
                     break;
@@ -77,7 +77,7 @@ public class GameController {
 
                 case INVALID:
                     view.showError(
-                            command.getMessage() == null ? "输入格式错误" : command.getMessage()
+                            command.message() == null ? "输入格式错误" : command.message()
                     );
                     break;
             }
@@ -127,7 +127,7 @@ public class GameController {
     }
 
     private void handleOpen(MinesweeperGame game, Command command) {
-        ActionResult result = game.openCell(command.getRow(), command.getCol());
+        ActionResult result = game.openCell(command.row(), command.col());
 
         if (result == ActionResult.SUCCESS) {
             timer.start();
@@ -141,7 +141,7 @@ public class GameController {
     }
 
     private void handleFlag(MinesweeperGame game, Command command) {
-        showFailure(game.flagCell(command.getRow(), command.getCol()));
+        showFailure(game.flagCell(command.row(), command.col()));
     }
 
     /** 把操作结果翻译成面向玩家的一句话提示，成功时不打扰玩家。 */
