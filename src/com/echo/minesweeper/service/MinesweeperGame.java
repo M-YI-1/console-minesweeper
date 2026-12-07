@@ -26,7 +26,7 @@ public class MinesweeperGame {
 
         this.safeCellCount = board.getRows() * board.getCols() - board.getMineCount();
         this.revealedSafeCells = 0;
-        this.status = GameStatus.READY;
+        this.status = GameStatus.PLAYING;
     }
 
     public GameStatus getStatus() {
@@ -53,7 +53,6 @@ public class MinesweeperGame {
         if (!board.isMinesPlaced()) {
             board.placeMines(row, col, random);
         }
-        status = GameStatus.RUNNING;
 
         if (cell.isMine()) {
             status = GameStatus.LOST;

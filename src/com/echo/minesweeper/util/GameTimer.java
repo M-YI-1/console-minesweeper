@@ -7,34 +7,31 @@ import java.util.concurrent.TimeUnit;
  */
 public class GameTimer {
 
-    private long startNanos;
-    private long stopNanos;
-    private boolean started;
-    private boolean running;
+    private long startNanos;   // 0 表示还未开始
+    private long stopNanos;    // 0 表示仍在计时
 
     public void start() {
-        if (!running) {
-            startNanos = System.nanoTime();
-            stopNanos = 0;
-            started = true;
-            running = true;
+        if (startNanos != 0 && stopNanos == 0) {
+            return;
         }
+
+        startNanos = System.nanoTime();
+        stopNanos = 0;
     }
 
     public void stop() {
-        if (running) {
+        if (startNanos != 0 && stopNanos == 0) {
             stopNanos = System.nanoTime();
-            running = false;
         }
     }
 
     /** 已用秒数：计时前返回 0，计时中实时计算，停止后固定在停止时刻。 */
     public long elapsedSeconds() {
-        if (!started) {
+        if (startNanos == 0) {
             return 0;
         }
 
-        long endNanos = running ? System.nanoTime() : stopNanos;
+        long endNanos = stopNanos == 0 ? System.nanoTime() : stopNanos;
         long elapsedNanos = Math.max(0, endNanos - startNanos);
 
         return TimeUnit.NANOSECONDS.toSeconds(elapsedNanos);

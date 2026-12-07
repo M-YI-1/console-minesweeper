@@ -6,7 +6,6 @@ import java.util.Scanner;
 import com.echo.minesweeper.model.Board;
 import com.echo.minesweeper.model.Difficulty;
 import com.echo.minesweeper.service.ActionResult;
-import com.echo.minesweeper.service.GameStatus;
 import com.echo.minesweeper.service.MinesweeperGame;
 import com.echo.minesweeper.util.Command;
 import com.echo.minesweeper.util.CommandParser;
@@ -128,11 +127,9 @@ public class GameController {
     }
 
     private void handleOpen(MinesweeperGame game, Command command) {
-        GameStatus previousStatus = game.getStatus();
-
         ActionResult result = game.openCell(command.getRow(), command.getCol());
 
-        if (result == ActionResult.SUCCESS && previousStatus == GameStatus.READY) {
+        if (result == ActionResult.SUCCESS) {
             timer.start();
         }
 
